@@ -1,0 +1,6 @@
+<?php
+namespace Fanzly\SocialManager\Services\Webhooks;
+use Fanzly\SocialManager\Models\SocialAccount;
+use Fanzly\SocialManager\Models\SocialInboxMessage;
+use Fanzly\SocialManager\Models\SocialWebhookEvent;
+class WebhookProcessor { public function process(SocialWebhookEvent $event): void { $payload=$event->payload??[]; $type=$event->event_type ?: ($payload['type'] ?? $payload['object'] ?? 'webhook'); if(in_array($type,['comment','message','mention','page','instagram','webhook'],true)){ $account=SocialAccount::query()->where('provider_key',$event->provider_key)->where('provider_account_id',data_get($payload,'account_id',data_get($payload,'entry.0.id')))->first(); SocialInboxMessage::query()->create(['social_account_id'=>$account?->id,'provider_key'=>$event->provider_key,'provider_message_id'=>(string)data_get($payload,'id',data_get($payload,'entry.0.id')),'type'=>(string)$type,'from_name'=>data_get($payload,'from.name'),'from_handle'=>data_get($payload,'from.username'),'body'=>data_get($payload,'text',data_get($payload,'message')),'permalink'=>data_get($payload,'permalink_url'),'payload'=>$payload,'provider_created_at'=>now()]); } $event->update(['status'=>'processed','processed_at'=>now()]); } }

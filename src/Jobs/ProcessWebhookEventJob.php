@@ -1,0 +1,4 @@
+<?php
+namespace Fanzly\SocialManager\Jobs;
+use Fanzly\SocialManager\Models\SocialWebhookEvent; use Fanzly\SocialManager\Services\Webhooks\WebhookProcessor; use Illuminate\Bus\Queueable; use Illuminate\Contracts\Queue\ShouldQueue; use Illuminate\Foundation\Bus\Dispatchable; use Illuminate\Queue\InteractsWithQueue; use Illuminate\Queue\SerializesModels;
+class ProcessWebhookEventJob implements ShouldQueue { use Dispatchable, InteractsWithQueue, Queueable, SerializesModels; public int $tries=3; public function __construct(public int $eventId){} public function handle(WebhookProcessor $processor): void { $event=SocialWebhookEvent::query()->findOrFail($this->eventId); try{ $processor->process($event); }catch(\Throwable $e){ $event->update(['status'=>'failed','error_message'=>$e->getMessage()]); throw $e; } } }

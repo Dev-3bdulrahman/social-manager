@@ -1,0 +1,4 @@
+<?php
+namespace Fanzly\SocialManager\Http\Controllers\Web;
+use Fanzly\SocialManager\Jobs\ProcessWebhookEventJob; use Fanzly\SocialManager\Models\SocialWebhookEvent; use Illuminate\Http\Request; use Illuminate\Routing\Controller;
+class WebhookController extends Controller { public function handle(string $provider, Request $request){ $event=SocialWebhookEvent::query()->create(['provider_key'=>$provider,'event_type'=>(string)($request->input('type')??$request->input('object')??'webhook'),'signature'=>$request->header('x-hub-signature-256')??$request->header('x-signature'),'headers'=>collect($request->headers->all())->map(fn($v)=>$v[0]??$v)->all(),'payload'=>$request->all()]); ProcessWebhookEventJob::dispatch($event->id)->onQueue(config('social-manager.queue')); return response()->json(['ok'=>true]); } }

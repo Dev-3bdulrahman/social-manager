@@ -1,0 +1,5 @@
+<?php
+namespace Fanzly\SocialManager\Http\Controllers\Admin;
+use Illuminate\Routing\Controller;
+use Fanzly\SocialManager\Services\AI\AIContentPlannerService; use Fanzly\SocialManager\Services\AI\AICreditsService; use Illuminate\Http\Request;
+class AIController extends Controller { public function index(){ return view('social-manager::admin.ai.index'); } public function generatePlan(Request $request, AIContentPlannerService $planner, AICreditsService $credits){ $data=$request->validate(['niche'=>['required','string','max:160'],'platform'=>['required','string','max:60'],'country'=>['nullable','string','max:80'],'goal'=>['nullable','string','max:160']]); $userId=$request->user()?->getAuthIdentifier(); $credits->ensureAvailable($userId,null,5); $plan=$planner->generatePlan(['niche'=>$data['niche'],'platform'=>$data['platform'],'country'=>$data['country']??null,'goal'=>$data['goal']??null]); $credits->record($userId,null,'weekly_plan',5,['input'=>$data]); return view('social-manager::admin.ai.result', compact('plan','data')); } }

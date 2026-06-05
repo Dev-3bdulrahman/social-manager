@@ -1,0 +1,5 @@
+<?php
+namespace Fanzly\SocialManager\Http\Controllers\Admin;
+use Illuminate\Routing\Controller;
+use Fanzly\SocialManager\Models\SocialMediaItem; use Fanzly\SocialManager\Services\Media\MediaLibraryService; use Illuminate\Http\Request; use Illuminate\Support\Facades\Storage;
+class MediaController extends Controller { public function index(){ $items=SocialMediaItem::query()->latest()->paginate(24); return view('social-manager::admin.media.index', compact('items')); } public function store(Request $request, MediaLibraryService $library){ $request->validate(['file'=>['required','file','max:'.config('social-manager.max_upload_kb',102400)],'tags'=>['nullable','string']]); $tags=array_filter(array_map('trim', explode(',', (string)$request->input('tags')))); $library->store($request->file('file'), $request->user()?->getAuthIdentifier(), null, $tags); return back()->with('status','تم رفع الملف إلى المكتبة.'); } public function destroy(SocialMediaItem $media){ Storage::disk($media->disk)->delete($media->path); $media->delete(); return back()->with('status','تم حذف الملف.'); } }
